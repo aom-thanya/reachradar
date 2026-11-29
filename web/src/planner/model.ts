@@ -24,7 +24,8 @@ export function scoreCats(P: Plan): Ranked[] {
     return (c: Category) => (hi === lo ? 50 : ((f(c) - lo) / (hi - lo)) * 100);
   };
   const nf = norm(fitRaw), ng = norm(genRaw), no = norm(goalRaw);
-  const w = P.gen === "all" ? [0.6, 0, 0.4] : [0.5, 0.2, 0.3];
+  // weights [fit, gen, goal]; gen raised 0.2 → 0.4 on 2569-11-29 so the chosen Gen moves the ranking (fit:goal kept at 5:3)
+  const w = P.gen === "all" ? [0.6, 0, 0.4] : [0.375, 0.4, 0.225];
   return D.categories.map((c) => {
     const fit = nf(c), gs = P.gen === "all" ? null : ng(c), gl = no(c);
     const reasons: Reason[] = [];
