@@ -121,22 +121,6 @@ function Heat() {
         return <rect key={c} className="g pop" style={{ ...st(i * 10 + j, 40), fill: t >= 0 ? `color-mix(in srgb, var(--m-hot) ${Math.round(t * 90)}%, var(--surface))` : `color-mix(in srgb, var(--m-cool) ${Math.round(-t * 80)}%, var(--surface))` }} x={x0 + j * cw + 1} y={y0 + i * (rh + 4)} width={cw - 2} height={rh} rx={4}><title>{`${m.name} × ${SHORT[c]}: ${v.toFixed(2)} เท่า`}</title></rect>; })}</g>)}
   </Svg>;
 }
-function Hair() {
-  let s = 11; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  const P = D.tags.map(() => ({ x: 40 + r() * 320, y: 30 + r() * 240 })), E: [number, number][] = [];
-  P.forEach((_, i) => { for (let k = 0; k < 4; k++) { const j = Math.floor(r() * P.length); if (j !== i) E.push([i, j]); } });
-  return <Svg label="ภาพประกอบกราฟประเด็นย่อยที่พันกัน">{E.map(([a, b], k) => <line key={k} className="g fade" style={st(k, E.length)} x1={P[a].x} y1={P[a].y} x2={P[b].x} y2={P[b].y} stroke="var(--m-dim)" strokeWidth={1.2} />)}
-    {P.map((p, i) => <circle key={i} className="g pop" style={{ ...st(i, P.length), fill: "var(--m-ink)" }} cx={p.x} cy={p.y} r={6} />)}</Svg>;
-}
-function Gauge({ rows }: { rows: { t: string; v: number; ref: number; refT: string; max: number }[] }) {
-  return <Svg label="ค่าที่วัดได้เทียบเกณฑ์">{rows.map((r, i) => { const y = 40 + i * 130, X = (v: number) => 20 + (v / r.max) * 360;
-    return <g key={i}><text x={20} y={y} className="t b">{r.t}</text>
-      <rect x={20} y={y + 14} width={360} height={30} rx={6} className="track2" />
-      <rect className="g right" style={{ ...st(i, 2), fill: "var(--m-bad)" }} x={20} y={y + 14} width={X(r.v) - 20} height={30} rx={6} />
-      <line x1={X(r.ref)} x2={X(r.ref)} y1={y + 6} y2={y + 52} stroke="var(--ink)" strokeWidth={2} strokeDasharray="4 3" />
-      <text x={X(r.v) + 8} y={y + 35} className="t b fade" style={st(i, 2, 1.2)}>{r.v.toFixed(2)}</text>
-      <text x={X(r.ref)} y={y + 70} textAnchor="middle" className="t s">{r.refT}</text></g>; })}</Svg>;
-}
 function GenCI() {
   const P = D.overall.gen_pct, CI = D.overall.gen_ci, Y = (v: number) => 250 - (v / 70) * 220, w = 70;
   return <Svg label="สัดส่วน Gen พร้อมช่วงความเชื่อมั่น 95%">
@@ -386,10 +370,6 @@ const TOPICS_ALL: Topic[] = [
     In: () => <TableView />, Out: () => <NetView />,
     inp: "ตาราง EP × จำนวนคอมเม้น / จำนวนคน", model: "มองข้อมูลเป็นกราฟ: Actors → Ties → Structure", params: "Actors = คน 281,073 และ EP 227 · Ties = คนคอมเม้นใน EP (กราฟสองฝั่ง) · Structure = คนที่ซ้อนกันระหว่างหมวด ก้อน และสายคนดู", tech: ["Network lens"], paths: [["มุมมอง", "Network lens (Actors → Ties → Structure)", "ตาราง EP → กราฟสองฝั่ง คน ↔ EP"]], out: `คนไม่ซ้ำจริง ${fmt(uniqFC)} ไม่ใช่ ${fmt(famC.people + crimeC.people)}`,
     read: `นับคนทีละตอนแล้วบวกกันได้ ${fmt(sumEpPeople)} คน-ตอน แต่คนจริงมี 281,073 คน · ครอบครัวกับอาชญากรรมมีคนดูทั้งคู่ ${fmt(overlapFC)} คน ซึ่งตารางมองไม่เห็น`, why: "คำถามของทีมขายเป็นเรื่องความสัมพันธ์ระหว่างคนกับตอน ซึ่งตารางที่นับทีละแถวตอบไม่ได้" },
-  { ch: 4, box: "Hierarchical", title: "เครือข่ายประเด็นย่อย รอบแรก", kind: "net", biz: {"q": [], "in": "ประเด็นที่คนดูร่วมกัน", "proc": "ลองจัดประเด็นที่คนดูด้วยกันเป็นแพ็กเกจ", "out": "ไม่ผ่าน กันไม่ให้ขายแพ็กเกจที่เกิดจากความบังเอิญของช่วงเวลา"}, fail: true, illus: "ภาพ Input เป็นภาพประกอบ: จุดคือ 22 แท็กจริง แต่เส้นไม่ใช่ค่าจริง เพราะไม่ได้เก็บกราฟรอบนี้ไว้", inCap: "กราฟแท็ก ↔ แท็ก น้ำหนัก = lift คนคอมเม้นร่วม", outCap: "ค่าที่วัดได้ เทียบเกณฑ์ (เส้นประ)",
-    In: () => <Hair />, Out: () => <Gauge rows={[{ t: "Modularity", v: 0.09, ref: 0.3, refT: "ราว 0.3 ขึ้นไป = มีก้อนชัด", max: 0.5 }, { t: "Cramér's V กับเดือน (ยิ่งสูงยิ่งผูกกับเวลา)", v: 0.29, ref: 0.14, refT: "รอบสองได้ 0.14", max: 0.5 }]} />,
-    inp: "กราฟประเด็นย่อย ↔ ประเด็นย่อย", model: "รวมกลุ่มแท็กทีละขั้น (ใกล้เคียง Hierarchical Clustering)", params: "รวมแท็กที่มีคนคอมเม้นร่วมกันมากเข้าด้วยกันทีละขั้น · วัดคุณภาพด้วย modularity · ตรวจกับเดือนที่ออกอากาศด้วย Chi² (Cramér's V)", tech: ["#33 Hierarchical Clustering", "#18 Chi² Independence"], paths: [["Similarity, Recommendation & Clustering", "#33 Hierarchical Clustering", "Louvain (รวมกลุ่มทีละชั้นด้วย modularity)"], ["Correlation & Association", "#18 Chi² Independence", "Cramér's V"]], real: "วิธีที่ใช้จริงคือ Louvain ซึ่งรวมกลุ่มทีละชั้นแบบเดียวกับ Hierarchical Clustering แต่ใช้ modularity เป็นเกณฑ์รวม", out: "modularity 0.09 → ไม่ใช้",
-    read: "แทบไม่มีก้อน และก้อนที่ได้ผูกกับช่วงเวลา ไม่ใช่ความสนใจจริง", why: "จึงเปลี่ยนไปวัดความสนใจรายคนแบบหักผลเวลาในขั้นสายคนดู" },
   { ch: 4, box: "Jaccard", title: "เครือข่ายหมวด ↔ หมวด", kind: "net", biz: {"q": ["ข"], "in": "คนที่ดูมากกว่าหนึ่งหมวด", "proc": "วัดว่าหมวดไหนแย่งคนดูกัน", "out": "ซื้อข้ามก้อนเพื่อได้คนใหม่ (Acquisition) หรือซื้อในก้อนเดียวกันเพื่อย้ำคนเดิม (Retention) · อยากได้ทั้งสองก้อน จับคู่สุขภาพกับข้อพิพาท (หมวดสะพาน)"}, illus: "ภาพ Input: ความยาวแท่งหมวดเป็นจำนวนคนจริง ส่วนเส้นจากคนเป็นตัวอย่าง", inCap: "กราฟสองฝั่ง คน ↔ หมวด", outCap: "ฉายเป็นหมวด ↔ หมวด น้ำหนัก Jaccard · สี = ก้อน · วงประ = หมวดสะพาน",
     In: () => <Bipartite />, Out: () => <CatNet />,
     inp: "กราฟสองฝั่ง คน 281,073 ↔ EP 227", model: "Jaccard similarity → รวมกลุ่มทีละขั้น → Centrality", params: "ความคล้ายของสองหมวด = คนดูร่วม ÷ คนดูรวม (Jaccard) · รวมหมวดที่คล้ายกันเป็นก้อน · Strength = ผลรวม Jaccard ของหมวด · หมวดสะพาน = ผลรวม Jaccard ที่ไปหาอีกก้อนสูงสุด · Betweenness = 0 ทุกหมวด เพราะทุกคู่มีคนดูร่วมกัน", tech: ["#32 Distance Measures", "#33 Hierarchical Clustering"], paths: [["Similarity, Recommendation & Clustering", "#32 Distance Measures", "Jaccard similarity"], ["Similarity, Recommendation & Clustering", "#33 Hierarchical Clustering", "Louvain (networkx, seed 42)"], ["Network Analysis", "Centrality", "Weighted degree"]], real: "ขั้นรวมกลุ่มใช้ Louvain ซึ่งใกล้เคียง Hierarchical Clustering", out: "2 ก้อน · ศูนย์กลาง = อาชญากรรม · สะพาน = ข้อพิพาท",
