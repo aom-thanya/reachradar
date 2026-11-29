@@ -63,18 +63,42 @@ const labCol = (i: number) => (i < labSplit[0] ? "var(--gz)" : i < labSplit[0] +
 
 /** bridge between the two Louvain clusters: highest cross-cluster Jaccard strength (scripts/24_category_centrality.py) */
 const BRIDGE = "ข้อพิพาท & คดีความ";
+/** centrality per category, from data/processed/category_centrality.csv (scripts/24_category_centrality.py):
+ *  s = strength (sum of Jaccard), x = cross-cluster strength, b = betweenness (distance 1 − Jaccard; 0 because the graph is complete) */
+const CENT: Record<string, { s: number; x: number; b: number; top: string; tj: number }> = {
+  "อาชญากรรม & การหลอกลวง": { s: 1.123, x: 0.209, b: 0, top: "ครอบครัว & ความสัมพันธ์", tj: 0.1713 },
+  "ข้อพิพาท & คดีความ": { s: 1.091, x: 0.223, b: 0, top: "อาชญากรรม & การหลอกลวง", tj: 0.1706 },
+  "ครอบครัว & ความสัมพันธ์": { s: 1.03, x: 0.169, b: 0, top: "อาชญากรรม & การหลอกลวง", tj: 0.1713 },
+  "อุบัติเหตุ & คดีอาญา": { s: 1.028, x: 0.192, b: 0, top: "อาชญากรรม & การหลอกลวง", tj: 0.1594 },
+  "ดราม่าบุคคลสาธารณะ": { s: 0.997, x: 0.147, b: 0, top: "ครอบครัว & ความสัมพันธ์", tj: 0.1678 },
+  "ประเด็นสังคมทั่วไป": { s: 0.894, x: 0.178, b: 0, top: "อาชญากรรม & การหลอกลวง", tj: 0.1286 },
+  "ศาสนา & วัด": { s: 0.855, x: 0.203, b: 0, top: "ข้อพิพาท & คดีความ", tj: 0.124 },
+  "สุขภาพ & การแพทย์": { s: 0.765, x: 0.643, b: 0, top: "ข้อพิพาท & คดีความ", tj: 0.1102 },
+  "ความเชื่อ & ไสยศาสตร์": { s: 0.586, x: 0.459, b: 0, top: "สุขภาพ & การแพทย์", tj: 0.0799 },
+  "ภัยพิบัติ & น้ำท่วม": { s: 0.306, x: 0.218, b: 0, top: "ความเชื่อ & ไสยศาสตร์", tj: 0.0465 },
+};
 function CatNet() {
+  const [hov, setHov] = useState<string | null>(null);
   const cx = VW / 2, cy = VH / 2, rad = 104, order = [...CATS.filter((c) => !QUIET.has(c)), ...CATS.filter((c) => QUIET.has(c))];
   const p: Record<string, { x: number; y: number; a: number; r: number }> = {};
   order.forEach((c, i) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / order.length; p[c] = { x: cx + rad * Math.cos(a), y: cy + rad * Math.sin(a), a, r: 4 + Math.sqrt(D.categories.find((k) => k.name === c)!.people) / 24 }; });
-  const E = JACC.slice().sort((a, b) => a.w - b.w);
-  return <Svg label="เครือข่ายคนดูร่วมของ 10 หมวด น้ำหนัก Jaccard">
-    {E.map((e, k) => { const a = p[e.a], b = p[e.b], top = e.w > 0.17, same = QUIET.has(e.a) === QUIET.has(e.b);
-      return <line key={k} className="g fade" style={{ ...st(k, E.length), stroke: top ? "var(--ink)" : same ? (QUIET.has(e.a) ? "var(--m-c1)" : "var(--m-c0)") : "var(--m-dim)", strokeOpacity: top ? 0.9 : 0.15 + e.w * 3 }} x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeWidth={e.w * 30} strokeLinecap="round" />; })}
+  const E = JACC.slice().sort((a, b) => a.w - b.w), h = hov ? CENT[hov] : null;
+  return <Svg label="เครือข่ายคนดูร่วมของ 10 หมวด น้ำหนัก Jaccard · ชี้ที่หมวดเพื่อดู centrality">
+    {E.map((e, k) => { const a = p[e.a], b = p[e.b], top = e.w > 0.17, same = QUIET.has(e.a) === QUIET.has(e.b), on = hov && (e.a === hov || e.b === hov);
+      return <line key={k} className="g fade" style={{ ...st(k, E.length), stroke: on ? "var(--m-hot)" : top ? "var(--ink)" : same ? (QUIET.has(e.a) ? "var(--m-c1)" : "var(--m-c0)") : "var(--m-dim)", strokeOpacity: hov ? (on ? 0.95 : 0.06) : top ? 0.9 : 0.15 + e.w * 3, transition: "stroke-opacity .2s" }} x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeWidth={e.w * 30} strokeLinecap="round" />; })}
     {p[BRIDGE] && <circle className="g fade" style={st(0, 1, 1.4)} cx={p[BRIDGE].x} cy={p[BRIDGE].y} r={p[BRIDGE].r + 6} fill="none" stroke="var(--ink)" strokeWidth={1.6} strokeDasharray="3 3" />}
     {order.map((c, i) => { const q2 = p[c], ca = Math.cos(q2.a), lx = cx + (rad + q2.r + 7) * ca, ly = cy + (rad + q2.r + 7) * Math.sin(q2.a);
-      return <g key={c}><circle className="g pop nn" style={{ ...st(i, 10, 0.6), fill: QUIET.has(c) ? "var(--m-c1)" : "var(--m-c0)" }} cx={q2.x} cy={q2.y} r={q2.r} />
-        <text x={lx} y={ly + (Math.sin(q2.a) > 0.5 ? 11 : Math.sin(q2.a) < -0.5 ? -2 : 4)} textAnchor={Math.abs(ca) < 0.25 ? "middle" : ca > 0 ? "start" : "end"} className="t">{SHORT[c]}</text></g>; })}
+      return <g key={c} className="cn-node" onMouseEnter={() => setHov(c)} onMouseLeave={() => setHov(null)} onClick={(e) => { e.stopPropagation(); setHov(hov === c ? null : c); }}>
+        <circle className="g pop nn" style={{ ...st(i, 10, 0.6), fill: QUIET.has(c) ? "var(--m-c1)" : "var(--m-c0)", stroke: hov === c ? "var(--m-hot)" : "none", strokeWidth: 3 }} cx={q2.x} cy={q2.y} r={q2.r} />
+        <circle cx={q2.x} cy={q2.y} r={Math.max(q2.r, 14)} fill="transparent" />
+        <text x={lx} y={ly + (Math.sin(q2.a) > 0.5 ? 11 : Math.sin(q2.a) < -0.5 ? -2 : 4)} textAnchor={Math.abs(ca) < 0.25 ? "middle" : ca > 0 ? "start" : "end"} className={`t${hov === c ? " b" : ""}`}>{SHORT[c]}</text></g>; })}
+    {h && hov ? <g className="cn-tip" pointerEvents="none">
+      <rect x={cx - 90} y={cy - 38} width={180} height={76} rx={8} />
+      <text x={cx - 82} y={cy - 21} className="t b">{SHORT[hov]} <tspan className="t xs">· ก้อน{QUIET.has(hov) ? "สุขภาพ-ความเชื่อ" : "เรื่องร้อน"}</tspan></text>
+      <text x={cx - 82} y={cy - 4} className="t s">Betweenness <tspan className="t b">{h.b.toFixed(2)}</tspan></text>
+      <text x={cx - 82} y={cy + 12} className="t s">Strength <tspan className="t b">{h.s.toFixed(2)}</tspan> · ข้ามก้อน <tspan className="t b">{h.x.toFixed(2)}</tspan></text>
+      <text x={cx - 82} y={cy + 28} className="t xs">คู่แรงสุด: {SHORT[h.top]} (Jaccard {h.tj.toFixed(2)})</text>
+    </g> : <text x={cx} y={cy + 4} textAnchor="middle" className="t xs cn-hint">ชี้ที่หมวดเพื่อดู centrality</text>}
   </Svg>;
 }
 function Bipartite() {
