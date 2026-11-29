@@ -15,7 +15,6 @@ const CHAPTERS = ["เก็บข้อมูล", "ทำความสะอ
 const GCOL: Record<string, string> = { "Gen Z": "var(--gz)", "Gen Y": "var(--gy)", "Gen X ขึ้นไป": "var(--gx)" };
 const KCOL = (i: number) => `var(--m-k${i})`;
 const TH_M = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย."];
-const COMM_SHORT: Record<string, string> = { "สายดราม่าคนดัง": "ดราม่าคนดัง", "สายครอบครัว-ชู้สาว": "ครอบครัว-ชู้สาว", "สายเรื่องร้อนครบเครื่อง": "ร้อนครบเครื่อง", "สายสังคม-ศาสนา-ข้อพิพาท": "สังคม-ศาสนา" };
 
 /** stagger: element k of n starts `spread` seconds after the panel's --base */
 const st = (k: number, n: number, spread = 0.9): CSSProperties => ({ animationDelay: `calc(var(--base) + ${((k / Math.max(1, n)) * spread).toFixed(3)}s)` });
@@ -61,7 +60,6 @@ const plan = planNumbers(PLAN_DEMO);
 const labN = { Z: 51, Y: 173, X: 201, U: 1050 - 425 };
 const labSplit = (() => { const raw = [labN.Z, labN.Y, labN.X, labN.U].map((x) => (x / 1050) * 105); const o = raw.map(Math.round); o[3] += 105 - o.reduce((a, b) => a + b, 0); return o; })();
 const labCol = (i: number) => (i < labSplit[0] ? "var(--gz)" : i < labSplit[0] + labSplit[1] ? "var(--gy)" : i < labSplit[0] + labSplit[1] + labSplit[2] ? "var(--gx)" : "var(--m-dim)");
-const aired = (D.communities[0].aired ?? {}) as Record<string, number>;
 
 /** bridge between the two Louvain clusters: highest cross-cluster Jaccard strength (scripts/24_category_centrality.py) */
 const BRIDGE = "ข้อพิพาท & คดีความ";
@@ -110,15 +108,6 @@ function GenNet() {
     {cats.map((c, i) => <g key={c.name}><circle className="g pop" style={{ ...st(i, 10, 0.5), fill: QUIET.has(c.name) ? "var(--m-c1)" : "var(--m-c0)" }} cx={xl} cy={cy(i)} r={3 + Math.sqrt(c.people / mx) * 7} /><text x={xl - 12} y={cy(i) + 4} textAnchor="end" className="t">{SHORT[c.name]}</text></g>)}
     {D.gens.map((g, k) => <g key={g}><circle className="g pop nn" style={{ ...st(k, 3, 0.5), fill: GCOL[g] }} cx={xr} cy={gy(k)} r={16} /><text x={xr + 22} y={gy(k) + 5} className="t b">{g.replace(" ขึ้นไป", "+")}</text></g>)}
     {E.filter((e) => e.lift >= 1.05).map((e) => <text key={e.name + e.g} className="t xs b fade" style={st(9, 9, 1.4)} x={xl + (xr - xl) * 0.22} y={cy(e.i) + (gy(e.k) - cy(e.i)) * 0.22 - 5}>×{e.lift.toFixed(2)}</text>)}
-  </Svg>;
-}
-function Heat() {
-  const cs = D.communities, x0 = 100, cw = (VW - x0 - 4) / 10, y0 = 70, rh = 54;
-  return <Svg label="lift ของสายคนดูแต่ละสายต่อ 10 หมวด">
-    {CATS.map((c, j) => { const x = x0 + cw * (j + 0.5) + 3; return <text key={c} x={x} y={y0 - 6} transform={`rotate(-45 ${x} ${y0 - 6})`} className="t xs">{SHORT[c]}</text>; })}
-    {cs.map((m, i) => <g key={m.name}><text x={x0 - 6} y={y0 + i * (rh + 4) + 24} textAnchor="end" className="t s b">{COMM_SHORT[m.name] ?? m.name}</text><text x={x0 - 6} y={y0 + i * (rh + 4) + 40} textAnchor="end" className="t xs">{fmt(m.people)} คน</text>
-      {CATS.map((c, j) => { const v = m.lift[c], t = Math.max(-1, Math.min(1, Math.log(v) / Math.log(3)));
-        return <rect key={c} className="g pop" style={{ ...st(i * 10 + j, 40), fill: t >= 0 ? `color-mix(in srgb, var(--m-hot) ${Math.round(t * 90)}%, var(--surface))` : `color-mix(in srgb, var(--m-cool) ${Math.round(-t * 80)}%, var(--surface))` }} x={x0 + j * cw + 1} y={y0 + i * (rh + 4)} width={cw - 2} height={rh} rx={4}><title>{`${m.name} × ${SHORT[c]}: ${v.toFixed(2)} เท่า`}</title></rect>; })}</g>)}
   </Svg>;
 }
 function GenCI() {
@@ -283,7 +272,7 @@ function Compare() {
     ["EP ไหนคอมเม้นเยอะ", "ตอบได้", "ตอบได้"],
     ["ซื้อ 2 หมวด ได้คนไม่ซ้ำกี่คน", "บวกกัน = นับซ้ำ", `ได้ ${fmt(uniqFC)} (ซ้อน ${fmt(overlapFC)})`],
     ["คนดูหมวดนี้ไปดูหมวดไหนต่อ", "ไม่รู้", "ดูจากความแรงของเส้น (Jaccard)"],
-    ["คนกลุ่มไหนดูอะไรด้วยกัน", "ไม่รู้", "แบ่งก้อน / สายคนดู"],
+    ["คนกลุ่มไหนดูอะไรด้วยกัน", "ไม่รู้", "แบ่งก้อน"],
     ["วัยไหนเชื่อมกับหมวดไหน", "ดูได้ทีละหมวด", "เห็นทั้ง 10 หมวด × 3 Gen ในกราฟเดียว"],
     ["ซื้อเพิ่มได้คนใหม่ (Acquisition) หรือคนเดิม (Retention)", "ไม่รู้", "ดูจากคนที่ซ้อนกันระหว่างตอน"],
   ];
@@ -361,11 +350,6 @@ const TOPICS_ALL: Topic[] = [
     Out: () => <GenCI />,
     inp: "ข้อความ + handle + ตัวเลข 7 ตัว · ป้ายจากขั้นก่อน", model: "TF-IDF + Logistic Regression", params: "แปลงข้อความเป็นตัวเลขด้วย TF-IDF (n-gram ตัวอักษร) · Logistic Regression หลายคลาส เลือกค่า C ด้วย 5-fold CV · ปรับเทียบแล้วหาช่วงความเชื่อมั่น 95% ด้วยการสุ่มซ้ำ (bootstrap) 1,000 รอบ", tech: ["#31 TF-IDF", "#25 Logistic Regression", "#08 Confidence Intervals"], paths: [["Text Analytics", "#31 TF-IDF", "Character n-gram 2–4"], ["Classification", "#25 Logistic Regression", "Multinomial · L2 · solver lbfgs"], ["Group Comparison", "#08 Confidence Intervals", "Bootstrap percentile 1,000 รอบ"]], out: "Z 17% · Y 47% · X+ 36%",
     read: "ชุดเรียนมี Gen Z น้อย (51 คน) แต่หลังปรับเทียบ Gen Z ออกมา 17% · ช่วงความเชื่อมั่นกว้าง จึงใช้ดูทิศทาง", why: "AI อ่านทั้ง 281,073 คนไม่ไหว จึงให้โมเดลขยายผล แล้วแก้อคติด้วยสถิติ" },
-  { ch: 3, box: "K-Means", title: "สายคนดู", kind: "ml", biz: {"q": ["ก"], "in": "ประวัติการดูของขาประจำ 55,838 คน", "proc": "แบ่งกลุ่มคนตามเรื่องที่ชอบ (segmentation)", "out": "4 กลุ่มเป้าหมายไว้จับคู่กับสินค้า"}, inCap: "สัดส่วนหมวดที่ออกอากาศ (ฐานที่ใช้หักผลเวลา)", outCap: "lift ของแต่ละสายต่อหมวด: ส้ม = มากกว่าปกติ ฟ้า = น้อยกว่า",
-    In: () => <HBars rows={CATS.map((c, i) => ({ t: SHORT[c], v: aired[c] ?? 0, c: KCOL(i) })).sort((a, b) => b.v - a.v)} fmtV={(x) => x.toFixed(1) + "%"} label="สัดส่วนหมวดที่ออกอากาศ" />,
-    Out: () => <Heat />,
-    inp: "ขาประจำ 55,838 คน (คอมเม้นตั้งแต่ 3 EP)", model: "K-Means Clustering (K = 4) + Chi² Independence", params: "ความสนใจ = log(สัดส่วนที่คอมเม้น ÷ สัดส่วนที่ออกอากาศช่วงที่แอคทีฟ) 10 หมวด · K-Means K = 4 · ตรวจว่าสายไม่ผูกกับเดือนด้วย Chi² (Cramér's V 0.14)", tech: ["#09 K-Means Clustering", "#18 Chi² Independence"], paths: [["Similarity, Recommendation & Clustering", "#09 K-Means Clustering", "Lloyd's algorithm + k-means++ (n_init 20)"], ["Correlation & Association", "#18 Chi² Independence", "Cramér's V"]], out: "4 สาย",
-    read: "สายดราม่าคนดังแทบไม่แตะเรื่องครอบครัว ส่วนสายครอบครัวแทบไม่แตะคดีโกง", why: "หักผลของสิ่งที่ออกอากาศ คนที่แอคทีฟช่วงน้ำท่วมจึงไม่ถูกนับเป็นสายภัยพิบัติ" },
   { ch: 4, biz: {"q":["ก","ข"],"in":"ตารางยอดคอมเม้นราย EP แบบที่ทีมขายเคยดู","proc":"เปลี่ยนจากนับยอดทีละแถว เป็นดูว่าใครเชื่อมกับตอนไหน","out":"ตอบได้ว่าคนซ้อนกันเท่าไหร่ ซื้อข้ามหมวดได้คนใหม่จริงไหม และคนกลุ่มไหนดูอะไรด้วยกัน"}, sample: () => <Compare />, box: "Graph", title: "ทำไมต้องใช้ Network", kind: "net", inCap: "ไม่ใช้ Network: ตารางนับคนทีละแถว", outCap: "ใช้ Network: เห็นว่าคนไหนเชื่อมกับหลายหมวด",
     In: () => <TableView />, Out: () => <NetView />,
     inp: "ตาราง EP × จำนวนคอมเม้น / จำนวนคน", model: "มองข้อมูลเป็นกราฟ: Actors → Ties → Structure", params: "Actors = คน 281,073 และ EP 227 · Ties = คนคอมเม้นใน EP (กราฟสองฝั่ง) · Structure = คนที่ซ้อนกันระหว่างหมวด ก้อน และสายคนดู", tech: ["Network lens"], paths: [["มุมมอง", "Network lens (Actors → Ties → Structure)", "ตาราง EP → กราฟสองฝั่ง คน ↔ EP"]], out: `คนไม่ซ้ำจริง ${fmt(uniqFC)} ไม่ใช่ ${fmt(famC.people + crimeC.people)}`,
@@ -554,9 +538,9 @@ function Measure({ onNext }: { onNext: () => void }) {
       ico: <svg viewBox="0 0 48 48"><path d="M14 6l22 16-10 2 6 12-5 2-6-12-7 7z" fill="currentColor" /></svg> },
     { t: "แบรนด์ส่งยอดรวม", d: <><span>คลิกและ session (Google Analytics)</span><span>ออเดอร์และยอดขายต่อโค้ด รายวัน</span></>,
       ico: <svg viewBox="0 0 48 48"><path d="M8 40V22M20 40V12M32 40V26M44 40V8" stroke="currentColor" strokeWidth="6" strokeLinecap="round" /></svg> },
-    { t: "จับคู่กับสายคนดูของ EP", d: <><span>% ของแต่ละสาย Gen และความภักดี</span><span>จากเครือข่ายของ ReachRadar</span></>,
+    { t: "จับคู่กับโปรไฟล์คนดูของ EP", d: <><span>% ของแต่ละ Gen และระดับความภักดี</span><span>จากเครือข่ายของ ReachRadar</span></>,
       ico: <svg viewBox="0 0 48 48"><circle cx="12" cy="12" r="6" fill="currentColor" /><circle cx="36" cy="14" r="6" fill="currentColor" /><circle cx="24" cy="36" r="6" fill="currentColor" /><path d="M12 12l24 2-12 22z" fill="none" stroke="currentColor" strokeWidth="3" /></svg> },
-    { t: "วัด Conversion การขาย", d: <><span>ใช้โค้ดต่อ 1,000 วิว</span><span>เทียบ EP ที่สายตรงกลุ่ม vs ไม่ตรง</span></>,
+    { t: "วัด Conversion การขาย", d: <><span>ใช้โค้ดต่อ 1,000 วิว</span><span>เทียบ EP ที่คนดูตรงกลุ่ม vs ไม่ตรง</span></>,
       ico: <svg viewBox="0 0 48 48"><path d="M6 10h36l-14 16v12l-8 4V26z" fill="currentColor" /></svg> },
   ];
   const funnel: [string, number, string][] = [["วิวของ EP", 100, "var(--m-c0)"], ["คลิกลิงก์ UTM", 62, "#4f74b8"], ["ใช้โค้ดส่วนลด", 34, "#d97706"], ["ยอดขาย (฿)", 20, "#dc0f2e"]];
@@ -627,7 +611,7 @@ function Cover({ onNext }: { onNext: () => void }) {
   </div>;
 }
 
-const STAGE_OUT = ["852,802 คอมเม้น", "281,073 คน", "10 หมวด · 22 แท็ก · ป้าย Gen", "Gen · 4 สาย", "2 ก้อน · Gen lift · ความภักดีตามหมวด", "แผนแคมเปญ"];
+const STAGE_OUT = ["852,802 คอมเม้น", "281,073 คน", "10 หมวด · 22 แท็ก · ป้าย Gen", "Gen · 3 ระดับความภักดี", "2 ก้อน · Gen lift · ความภักดีตามหมวด", "แผนแคมเปญ"];
 
 type Role = "code" | "ai" | "human" | "sales";
 const ROLE: Record<Role, string> = { code: "โค้ด / โมเดล", ai: "AI (LLM)", human: "คน (นักวิเคราะห์)", sales: "ทีมขาย" };
@@ -639,7 +623,7 @@ const STAGE_VIS: { chart: () => ReactNode; cap: string; who: [Role, string][] }[
   { chart: () => <HBars rows={D.categories.map((c, i) => ({ t: SHORT[c.name], v: c.eps, c: KCOL(i) })).sort((a, b) => b.v - a.v)} fmtV={(x) => String(x)} label="EP ต่อหมวด" />, cap: "แท่งแนวนอน: EP ต่อหมวด",
     who: [["ai", "อ่านชื่อคลิปแล้วติดหมวด แท็ก และป้าย Gen"], ["human", "เขียนนิยามหมวด · ตรวจกับเฉลย (kappa 0.85)"]] },
   { chart: () => <GenCI />, cap: "แท่ง + ช่วงความเชื่อมั่น: Gen ของคนดู",
-    who: [["code", "Logistic Regression ประเมิน Gen · K-Means แบ่งสาย"], ["human", "เลือก K และตั้งชื่อสายให้ทีมขายเข้าใจ"]] },
+    who: [["code", "Logistic Regression ประเมิน Gen · K-Means แบ่งระดับความภักดี"], ["human", "เลือก K และตั้งชื่อกลุ่มให้ทีมขายเข้าใจ"]] },
   { chart: () => <CatNet />, cap: "กราฟเครือข่าย: หมวดที่คนดูร่วมกัน",
     who: [["code", "คำนวณ Jaccard · lift · รวมกลุ่ม"], ["human", "ตัดสินทิ้งผลรอบแรกที่ปนกับเวลา"]] },
   { chart: () => <HBars rows={plan.ranked.slice(0, 5).map((r, i) => ({ t: SHORT[r.c.name], v: Math.round(r.score), c: i < 3 ? "var(--m-c3)" : "var(--m-dim)" }))} fmtV={(x) => String(x)} label="คะแนนหมวดจากเครื่องมือวางแผน" />, cap: "คะแนนหมวด: ข้อเสนอขายจากเครื่องมือวางแผน",
@@ -666,7 +650,7 @@ function Overview() {
             <li><svg viewBox="0 0 160 90" className="hw-svg">{[12, 26, 40, 54, 68].map((y, i) => <g key={y}><rect x={14} y={y} width={92 - (i % 3) * 14} height={8} rx={2} fill="var(--m-dim)" /><rect x={112} y={y} width={34} height={8} rx={2} fill="var(--k)" opacity={0.6} /></g>)}</svg><span>852,802 แถว</span></li>
             <li><svg viewBox="0 0 160 90" className="hw-svg">{Array.from({ length: 40 }, (_, i) => <circle key={i} cx={20 + (i % 10) * 13.5} cy={16 + Math.floor(i / 10) * 19} r={4.5} fill="var(--m-ink)" />)}</svg><span>281,073 คน</span></li>
             <li><MergeMini phase={2} /><span>เครือข่าย</span></li>
-            <li><KMeansMini phase={2} /><span>กลุ่ม · สาย</span></li>
+            <li><KMeansMini phase={2} /><span>Gen · ความภักดี</span></li>
           </ol></div>
         <div className="m-ipo-arrow out"><i /><i /><i /></div>
         <div className="m-ipo-box g fade" style={{ animationDelay: ".9s" }}><span>Output</span><b>ข้อมูลประกอบการขาย</b><em>ลง EP ไหน ให้คนกลุ่มไหน ได้คนไม่ซ้ำกี่คน · หน้าหลังบ้าน 5 หน้า</em>
