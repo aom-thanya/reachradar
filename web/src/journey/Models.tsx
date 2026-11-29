@@ -123,15 +123,25 @@ function GenStack() {
   </Svg>;
 }
 function GenNet() {
+  const [hov, setHov] = useState<string | null>(null);
   const cats = D.categories, mx = Math.max(...cats.map((c) => c.people)), cy = (i: number) => 20 + i * 27, gy = (k: number) => 70 + k * 80, xl = 108, xr = 318;
-  const E = cats.flatMap((c, i) => D.gens.map((g, k) => ({ i, k, g, lift: c.gen_lift[g], n: (c.people * c.gen[g]) / 100, name: c.name })));
-  const nmx = Math.max(...E.map((e) => e.n));
-  return <Svg label="เครือข่ายสองฝั่ง หมวด กับ Gen น้ำหนักเส้น = จำนวนคน สี = lift">
-    {E.sort((a, b) => Math.abs(a.lift - 1) - Math.abs(b.lift - 1)).map((e, j) => { const hot = e.lift >= 1.03, cold = e.lift <= 0.97;
-      return <line key={j} className="g fade" style={{ ...st(j, E.length), stroke: hot ? GCOL[e.g] : cold ? "var(--m-dim)" : "var(--m-dim)", strokeOpacity: hot ? 0.9 : cold ? 0.5 : 0.25 }} x1={xl} y1={cy(e.i)} x2={xr} y2={gy(e.k)} strokeWidth={1 + (e.n / nmx) * 9} strokeDasharray={cold ? "4 3" : undefined} strokeLinecap="round" />; })}
-    {cats.map((c, i) => <g key={c.name}><circle className="g pop" style={{ ...st(i, 10, 0.5), fill: QUIET.has(c.name) ? "var(--m-c1)" : "var(--m-c0)" }} cx={xl} cy={cy(i)} r={3 + Math.sqrt(c.people / mx) * 7} /><text x={xl - 12} y={cy(i) + 4} textAnchor="end" className="t">{SHORT[c.name]}</text></g>)}
-    {D.gens.map((g, k) => <g key={g}><circle className="g pop nn" style={{ ...st(k, 3, 0.5), fill: GCOL[g] }} cx={xr} cy={gy(k)} r={16} /><text x={xr + 22} y={gy(k) + 5} className="t b">{g.replace(" ขึ้นไป", "+")}</text></g>)}
-    {E.filter((e) => e.lift >= 1.05).map((e) => <text key={e.name + e.g} className="t xs b fade" style={st(9, 9, 1.4)} x={xl + (xr - xl) * 0.22} y={cy(e.i) + (gy(e.k) - cy(e.i)) * 0.22 - 5}>×{e.lift.toFixed(2)}</text>)}
+  const E = cats.flatMap((c, i) => D.gens.map((g, k) => ({ i, k, g, lift: c.gen_lift[g], share: c.gen[g], n: (c.people * c.gen[g]) / 100, name: c.name, id: `${c.name}|${g}` })))
+    .sort((a, b) => Math.abs(a.lift - 1) - Math.abs(b.lift - 1));
+  const nmx = Math.max(...E.map((e) => e.n)), h = E.find((e) => e.id === hov);
+  const tip = h && (() => { const mxp = (xl + xr) / 2, myp = (cy(h.i) + gy(h.k)) / 2, y = Math.max(2, Math.min(VH - 66, myp - 76)); const d = Math.round((h.lift - 1) * 100);
+    return <g className="cn-tip" pointerEvents="none"><rect x={mxp - 84} y={y} width={168} height={64} rx={8} />
+      <text x={mxp - 76} y={y + 16} className="t b">{SHORT[h.name]} → {h.g.replace(" ขึ้นไป", "+")}</text>
+      <text x={mxp - 76} y={y + 33} className="t s">Lift <tspan className="t b">×{h.lift.toFixed(2)}</tspan> · {d === 0 ? "เท่าปกติ" : `${d > 0 ? "มากกว่า" : "น้อยกว่า"}ปกติ ${Math.abs(d)}%`}</text>
+      <text x={mxp - 76} y={y + 48} className="t xs">หมวดนี้ {h.share.toFixed(1)}% · ทั้งรายการ {D.overall.gen_pct[h.g].toFixed(1)}%</text>
+      <text x={mxp - 76} y={y + 60} className="t xs">≈ {fmt(Math.round(h.n))} คน</text></g>; })();
+  return <Svg label="เครือข่ายสองฝั่ง หมวด กับ Gen น้ำหนักเส้น = จำนวนคน สี = lift · ชี้ที่เส้นเพื่อดู lift">
+    {E.map((e, j) => { const hot = e.lift >= 1.03, cold = e.lift <= 0.97, on = hov === e.id;
+      return <line key={e.id} className="g fade" style={{ ...st(j, E.length), stroke: on ? "var(--m-hot)" : hot ? GCOL[e.g] : "var(--m-dim)", strokeOpacity: hov ? (on ? 1 : 0.08) : hot ? 0.9 : cold ? 0.5 : 0.25, transition: "stroke-opacity .2s" }} x1={xl} y1={cy(e.i)} x2={xr} y2={gy(e.k)} strokeWidth={1 + (e.n / nmx) * 9} strokeDasharray={cold && !on ? "4 3" : undefined} strokeLinecap="round" />; })}
+    {E.map((e) => <line key={"hit" + e.id} className="gn-hit" x1={xl} y1={cy(e.i)} x2={xr} y2={gy(e.k)} onMouseEnter={() => setHov(e.id)} onMouseLeave={() => setHov(null)} onClick={(ev) => { ev.stopPropagation(); setHov(hov === e.id ? null : e.id); }} />)}
+    {cats.map((c, i) => <g key={c.name} pointerEvents="none"><circle className="g pop" style={{ ...st(i, 10, 0.5), fill: QUIET.has(c.name) ? "var(--m-c1)" : "var(--m-c0)" }} cx={xl} cy={cy(i)} r={3 + Math.sqrt(c.people / mx) * 7} /><text x={xl - 12} y={cy(i) + 4} textAnchor="end" className={`t${h && h.name === c.name ? " b" : ""}`}>{SHORT[c.name]}</text></g>)}
+    {D.gens.map((g, k) => <g key={g} pointerEvents="none"><circle className="g pop nn" style={{ ...st(k, 3, 0.5), fill: GCOL[g] }} cx={xr} cy={gy(k)} r={16} /><text x={xr + 22} y={gy(k) + 5} className="t b">{g.replace(" ขึ้นไป", "+")}</text></g>)}
+    {!hov && E.filter((e) => e.lift >= 1.05).map((e) => <text key={e.name + e.g} className="t xs b fade" pointerEvents="none" style={st(9, 9, 1.4)} x={xl + (xr - xl) * 0.22} y={cy(e.i) + (gy(e.k) - cy(e.i)) * 0.22 - 5}>×{e.lift.toFixed(2)}</text>)}
+    {tip}
   </Svg>;
 }
 function GenCI() {
@@ -382,7 +392,7 @@ const TOPICS_ALL: Topic[] = [
     In: () => <Bipartite />, Out: () => <CatNet />,
     inp: "กราฟสองฝั่ง คน 281,073 ↔ EP 227", model: "Jaccard similarity → รวมกลุ่มทีละขั้น → Centrality", params: "ความคล้ายของสองหมวด = คนดูร่วม ÷ คนดูรวม (Jaccard) · รวมหมวดที่คล้ายกันเป็นก้อน · Strength = ผลรวม Jaccard ของหมวด · หมวดสะพาน = ผลรวม Jaccard ที่ไปหาอีกก้อนสูงสุด · Betweenness = 0 ทุกหมวด เพราะทุกคู่มีคนดูร่วมกัน", tech: ["#32 Distance Measures", "#33 Hierarchical Clustering"], paths: [["Similarity, Recommendation & Clustering", "#32 Distance Measures", "Jaccard similarity"], ["Similarity, Recommendation & Clustering", "#33 Hierarchical Clustering", "Louvain (networkx, seed 42)"], ["Network Analysis", "Centrality", "Weighted degree"]], real: "ขั้นรวมกลุ่มใช้ Louvain ซึ่งใกล้เคียง Hierarchical Clustering", out: "2 ก้อน · ศูนย์กลาง = อาชญากรรม · สะพาน = ข้อพิพาท",
     read: "ก้อนเรื่องร้อน 7 หมวด กับก้อนสุขภาพ ความเชื่อ ภัยพิบัติ · เส้นดำคือครอบครัว × อาชญากรรม 0.17 · ศูนย์กลางคืออาชญากรรม (strength 1.12) · สะพานเชื่อม 2 ก้อนคือข้อพิพาท (0.22)", why: "เห็นว่าหมวดไหนแย่งคนกันหรือไม่ ซึ่งเป็นคำถามของการทำแพ็กเกจ" },
-  { ch: 4, box: "Lift", title: "เครือข่ายหมวด ↔ Generation", kind: "net", biz: {"q": ["ก"], "in": "วัยของคนดูแต่ละหมวด", "proc": "จับคู่หมวดกับวัยที่แบรนด์ต้องการ", "out": "Gen Z → ดราม่าคนดัง · Gen X+ → สุขภาพ ศาสนา ความเชื่อ"}, inCap: "สัดส่วน Gen ของคนคอมเม้นในแต่ละหมวด (%)", outCap: "กราฟสองฝั่ง: เส้นหนา = คนมาก · เส้นสี = Gen นั้นมากกว่าปกติ · เส้นประ = น้อยกว่าปกติ",
+  { ch: 4, box: "Lift", title: "เครือข่ายหมวด ↔ Generation", kind: "net", biz: {"q": ["ก"], "in": "วัยของคนดูแต่ละหมวด", "proc": "จับคู่หมวดกับวัยที่แบรนด์ต้องการ", "out": "Gen Z → ดราม่าคนดัง · Gen X+ → สุขภาพ ศาสนา ความเชื่อ"}, inCap: "สัดส่วน Gen ของคนคอมเม้นในแต่ละหมวด (%)", outCap: "กราฟสองฝั่ง: เส้นหนา = คนมาก · เส้นสี = Gen นั้นมากกว่าปกติ · เส้นประ = น้อยกว่าปกติ · ชี้ที่เส้นเพื่อดู lift",
     In: () => <GenStack />, Out: () => <GenNet />,
     inp: "Gen ที่ประเมินได้ของคนคอมเม้นในแต่ละหมวด (จากขั้นประเมิน Gen)", model: "Lift ของตาราง หมวด × Gen", params: "ต่อหมวดหาสัดส่วน Gen แล้วหารด้วยสัดส่วน Gen ของคนดูหมวดทั่วไป (observed ÷ expected แบบเดียวกับตาราง Chi²) · วาดเป็นกราฟสองฝั่ง น้ำหนักเส้น = จำนวนคนโดยประมาณ", tech: ["#18 Chi² Independence"], paths: [["Correlation & Association", "#18 Chi² Independence", "Lift = observed ÷ expected ในตาราง หมวด × Gen"]], out: "lift 30 คู่ อยู่ระหว่าง 0.90–1.07",
     read: "ส่วนผสมวัยทุกหมวดใกล้กันมาก · Gen Z เด่นสุดในดราม่าคนดัง (×1.07) · Gen X+ เด่นในสุขภาพ ศาสนา ความเชื่อ (×1.05–1.07)", why: "แบรนด์ถามว่าอยากเจาะวัยไหนควรลงหมวดไหน · ค่าห่างจาก 1 น้อย จึงใช้ดูทิศทาง ไม่ใช่ตัวเลขชี้ขาด" },

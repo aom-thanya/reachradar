@@ -726,3 +726,4 @@
 .cn-node { cursor: pointer; }
 .cn-tip rect { fill: var(--surface); stroke: var(--line); stroke-width: 1; filter: drop-shadow(0 2px 6px rgba(15, 27, 61, .12)); }
 .cn-hint { opacity: .8; }
+.gn-hit { stroke: transparent; stroke-width: 9; cursor: pointer; }
